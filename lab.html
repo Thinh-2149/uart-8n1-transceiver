@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Logic Lab</title>
+<style>
+:root{color-scheme:dark;--page:#0a1320;--panel:#111e2d;--line:#314359;--text:#f1f6fc;--sub:#afc0d3;--green:#82dfbc;--gold:#ffd28c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1150px;margin:auto;padding:clamp(16px,4vw,42px)}
+header{margin:0 0 26px}
+h1{font-size:clamp(28px,5vw,52px);line-height:1.08;margin:10px 0 12px;letter-spacing:-.035em}
+h2{margin:0 0 12px;font-size:1.14rem;line-height:1.3}
+p{margin:0 0 14px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:minmax(225px,.8fr) minmax(0,2fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2.4vw,24px);min-width:0}
+.eyebrow{color:var(--green);text-transform:uppercase;letter-spacing:.13em;font-size:.8rem;font-weight:750}
+.controls>*+*{margin-top:12px}
+.controls label{display:block;font-weight:650;margin-bottom:4px}
+button,select,input{font:inherit;color:inherit;background:#18283a;border:1px solid #496078;border-radius:8px;padding:7px 10px;max-width:100%}
+select,input{width:100%}
+button{cursor:pointer;font-weight:650}
+button:hover,button[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.buttons{display:flex;gap:7px;flex-wrap:wrap}
+.output{font-size:clamp(19px,3vw,25px);font-weight:750;color:var(--green);margin-bottom:8px}
+.mono,.tile strong,.signal strong{font-family:ui-monospace,monospace}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(49px,1fr));gap:6px;margin:16px 0}
+.tile,.signal{min-width:0;text-align:center;background:#0d1928;border:1px solid var(--line);border-radius:8px;padding:6px 3px;color:var(--sub)}
+.tile small,.signal small{display:block;font-size:.69rem}
+.tile strong,.signal strong{color:var(--text)}
+.tile[data-active="true"]{border-color:var(--green);background:#183830}
+.signal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.wave{margin:12px 0 0;display:grid;gap:6px}
+.wave-row{display:grid;grid-template-columns:46px repeat(var(--samples),minmax(0,1fr));align-items:center;color:var(--sub);font-size:.73rem}
+.wave-row b{height:24px;border-inline-start:1px solid #26384e;position:relative;background:#101a25}
+.wave-row b.on{background:#183830}
+.wave-row b::after{content:"";position:absolute;left:0;right:0;border-top:2px solid var(--green);bottom:4px}
+.wave-row b.high::after{bottom:18px}
+footer{color:var(--sub);border-top:1px solid var(--line);font-size:.86rem;margin-top:20px;padding-top:12px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+</style>
+<main>
+<header>
+  <p class="eyebrow">SystemVerilog Lab</p>
+  <h1 id="title"></h1>
+  <p id="intro"></p>
+</header>
+<div class="grid">
+  <section class="panel controls" aria-labelledby="controls-heading">
+    <h2 id="controls-heading">Controls</h2>
+    <div><label for="scenario">Scenario</label><select id="scenario"></select></div>
+    <div id="trace-controls">
+      <p id="step-detail"></p>
+      <div class="buttons"><button id="first">Reset trace</button><button id="prev">Previous step</button><button id="next">Next step</button></div>
+    </div>
+    <div id="fifo-controls" hidden>
+      <label for="byte">Input byte (0–255)</label><input id="byte" type="number" min="0" max="255" value="42">
+      <div class="buttons" id="fifo-actions">
+        <button data-op="push">Push</button><button data-op="pop">Pop</button>
+        <button data-op="both">Push and pop</button><button data-op="reset">Reset FIFO</button>
+      </div>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="result-heading">
+    <h2 id="result-heading">Signals</h2>
+    <div id="out" class="output" role="status" aria-live="polite"></div>
+    <p id="detail"></p>
+    <div id="visual"></div>
+  </section>
+</div>
+<footer id="source"></footer>
+</main>
+<script>
+'use strict';
+const {cfg, groups} = TRACE_PAYLOAD;
+const el = id => document.getElementById(id);
+const hex = n => '0x' + n.toString(16).toUpperCase().padStart(2,'0');
+const fifo = cfg.kind === 'fifo';
+const pick = el('scenario');
+const visual = el('visual');
+document.title = cfg.title;
+el('title').textContent = cfg.title;
+el('intro').textContent = cfg.intro;
+const entries = fifo ? [...cfg.scenarios, 'Free-run FIFO model'] : cfg.scenarios;
+entries.forEach((label, index) => pick.add(new Option(label, index)));
+
+let step = 0;
+let free = fifoState();
+function fifoState() { return {queue:[], output:0, valid:0, note:'Ready for a rising clock edge.'}; }
+function fifoClock(state, push, pop, value) {
+  const take = Boolean(pop && state.queue.length);
+  const put = Boolean(push && (state.queue.length < 8 || take));
+  state.valid = Number(take);
+  if (take) state.output = state.queue.shift();
+  if (put) state.queue.push(value);
+  state.note = [pop && (take ? 'Popped ' + hex(state.output) : 'Pop ignored: FIFO empty'),
+    push && (put ? 'Pushed ' + hex(value) : 'Push ignored: FIFO full')].filter(Boolean).join(' · ') || 'No request.';
+}
+function item(className, label, value, active) {
+  const cell = document.createElement('div');
+  cell.className = className;
+  if (active) cell.dataset.active = 'true';
+  const caption = document.createElement('small');
+  caption.textContent = label;
+  const text = document.createElement('strong');
+  text.textContent = value;
+  cell.append(caption,text);
+  return cell;
+}
+function grid(className, items) {
+  const wrap = document.createElement('div');
+  wrap.className = className;
+  wrap.append(...items.map(args => item(className === 'tiles' ? 'tile' : 'signal', ...args)));
+  return wrap;
+}
+function drawFifo(state) {
+  el('result-heading').textContent = 'FIFO queue';
+  el('out').textContent = state.queue.length + ' / 8 entries';
+  el('detail').textContent = state.note;
+  visual.append(grid('tiles', Array.from({length:8}, (_, i) => [i === 0 ? 'Oldest' : 'Slot ' + (i+1), i < state.queue.length ? hex(state.queue[i]) : '—', i === 0 && state.queue.length])));
+  visual.append(grid('signal-grid', [['Empty',Number(!state.queue.length)],['Full',Number(state.queue.length===8)],['Read valid',state.valid],['Data out',hex(state.output)]]));
+}
+function drawUart(group) {
+  const [,index,level,valid,error] = group[step];
+  const labels = ['Start','D0','D1','D2','D3','D4','D5','D6','D7','Stop'];
+  el('result-heading').textContent = 'Serial frame';
+  el('out').textContent = error ? 'Framing error' : valid ? 'Byte received' : labels[index] + ' = ' + level;
+  el('detail').textContent = error ? 'RX rejected the frame because the stop bit was low.' : valid ? 'The receiver accepted all eight data bits.' : 'The eight data bits travel least-significant bit first.';
+  const tiles = group.slice(0,10).map(([,i,bit]) => [labels[i],bit,i===index]);
+  visual.append(grid('tiles',tiles));
+  const byte = group.slice(1,9).reduce((n,row,i) => n | (row[2] << i),0);
+  visual.append(grid('signal-grid',[['Line',level],['RX valid',valid],['Error',error],['Byte',valid ? hex(byte) : '—']]));
+}
+function drawSpi(group) {
+  const [,edge,cs,sclk,mosi,miso,done,received] = group[step];
+  const label = edge < 0 ? 'Idle' : edge === 0 ? 'Chip select asserted' : edge === 17 ? 'Transfer complete' : edge%2 ? 'Rising edge ' + ((edge+1)/2) + ' · sample' : 'Falling edge ' + (edge/2) + ' · shift';
+  el('result-heading').textContent = 'Full-duplex exchange';
+  el('out').textContent = label;
+  el('detail').textContent = done ? 'Received ' + hex(received) + '. CS is high.' : 'Mode 0 samples MOSI and MISO on the rising SCLK edge.';
+  visual.append(grid('signal-grid',[['CS_n',cs],['SCLK',sclk],['MOSI',mosi],['MISO',miso]]));
+  const wave = document.createElement('div');
+  wave.className = 'wave';
+  wave.style.setProperty('--samples',group.length);
+  wave.setAttribute('role','img');
+  wave.setAttribute('aria-label','Captured CS, SCLK, MOSI and MISO levels');
+  ['CS_n','SCLK','MOSI','MISO'].forEach((name,signal) => {
+    const row = document.createElement('div');
+    row.className = 'wave-row';
+    const caption = document.createElement('span');
+    caption.textContent = name;
+    row.append(caption);
+    group.forEach((sample,index) => {
+      const segment = document.createElement('b');
+      if (sample[signal+2]) segment.classList.add('high');
+      if (index === step) segment.classList.add('on');
+      row.append(segment);
+    });
+    wave.append(row);
+  });
+  visual.append(wave);
+}
+function render() {
+  const group = groups[Number(pick.value)];
+  const isFree = !group;
+  visual.replaceChildren();
+  el('trace-controls').hidden = isFree;
+  el('fifo-controls').hidden = !isFree;
+  el('source').textContent = isFree ? 'Free-run reference model. Its queue behavior is checked against the displayed RTL scenarios.' : 'Signals captured by the Icarus Verilog testbench.';
+  if (isFree) { drawFifo(free); return; }
+  el('step-detail').textContent = 'Step ' + (step+1) + ' of ' + group.length;
+  el('prev').disabled = step === 0;
+  el('next').disabled = step === group.length-1;
+  if (fifo) {
+    const state = fifoState();
+    group.slice(0,step+1).forEach(([,push,pop,value,count,valid,out]) => {
+      fifoClock(state,push,pop,value);
+      if (state.queue.length !== count) throw new Error('RTL occupancy mismatch');
+      state.valid = valid;
+      state.output = out;
+    });
+    drawFifo(state);
+  }
+  else if (cfg.kind === 'uart') drawUart(group);
+  else drawSpi(group);
+}
+pick.addEventListener('change', () => {step=0;render();});
+el('first').onclick = () => {step=0;render();};
+el('prev').onclick = () => {step--;render();};
+el('next').onclick = () => {step++;render();};
+el('fifo-actions').addEventListener('click', event => {
+  const op = event.target.dataset.op;
+  if (!op) return;
+  if (op === 'reset') free = fifoState();
+  else {
+    const byte = el('byte');
+    if (op !== 'pop' && (!byte.value || !byte.checkValidity())) {byte.reportValidity();byte.focus();return;}
+    fifoClock(free,op !== 'pop',op !== 'push',byte.valueAsNumber);
+  }
+  render();
+});
+render();
+</script>
+</html>

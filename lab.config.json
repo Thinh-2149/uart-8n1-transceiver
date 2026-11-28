@@ -1,0 +1,10 @@
+{
+  "kind": "uart",
+  "title": "UART Transmitter and Receiver (8N1)",
+  "intro": "Trace a start bit, eight LSB-first data bits, and a stop bit. Compare a valid frame with a framing error.",
+  "scenarios": [
+    "Loopback 0x00",
+    "Loopback 0xA5",
+    "Invalid stop bit"
+  ]
+}
