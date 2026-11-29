@@ -1,6 +1,6 @@
-# UART Transmitter and Receiver (8N1) in SystemVerilog
+# UART Transmitter and Receiver (8N1)
 
-[Open the interactive lab on GitHub Pages](https://thinh-2149.github.io/systemverilog-uart-8n1/)
+[Open the interactive lab on GitHub Pages](https://thinh-2149.github.io/uart-8n1-transceiver/)
 
 Trace a start bit, eight LSB-first data bits, and a stop bit. Compare a valid frame with a framing error.
 
