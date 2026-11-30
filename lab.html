@@ -5,7 +5,15 @@
 @media(max-width:720px){.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.review{position:static}.flag{display:none}.counter .instrument,.bcd .worksheet,.mult .worksheet,.det .flow,.ram .memory,.spi .analyzer,.cpu .debugbody{grid-template-columns:1fr}.pwm .scopebar{grid-template-columns:1fr 1fr}.fifo .conveyor{grid-template-columns:repeat(4,minmax(0,1fr))}.fifo .stations{gap:6px}.fifo .stations section{padding:10px}.uart .frame button small{font-size:.66rem}.uart .postal{gap:6px}.spi .chip{padding:5px}.spi .wires{font-size:.72rem}.screen .table td,.screen .table th{padding:.39rem .42rem}}
 
 .review>a:last-child{font-size:.85rem}.screen details{margin-top:1rem;border-block-start:1px solid currentColor;padding-top:.7rem}.screen summary{cursor:pointer}.screen details table{margin-top:.7rem}.mult .worksheet{display:flex;flex-direction:column;max-width:780px;margin-inline:auto;gap:16px}.mult .keypad{display:flex;flex-wrap:wrap;align-items:end;gap:14px}.mult .keypad p{width:100%}.mult .paper{border-top:7px solid #b54b24}.uart .frame button small{font-size:clamp(9px,1.4vw,13px)}.spi select{background:#292e30}
-</style></head><body><header class="review"><a class="brand" href="https://github.com/Thinh-2149"><b>SV</b><span>SystemVerilog Lab</span></a><a href="https://github.com/Thinh-2149/uart-8n1-transceiver">SystemVerilog source ↗</a></header>
+
+/* Project name and repository link */
+.project-header .project-identity{display:flex;align-items:center;gap:.65rem;min-width:0;color:inherit;font-weight:700;line-height:1.22}
+.project-header .project-name{min-width:0;overflow-wrap:anywhere;white-space:normal;color:inherit}
+.project-header .project-monogram{display:grid;place-items:center;flex:0 0 2rem;height:2rem;border:1px solid #40735f;border-radius:.45rem;background:#16302a;color:#88f2c9;font:700 1rem Consolas,monospace}
+.project-header .project-source{flex:0 0 auto;color:inherit;font:700 .875rem/1.2 "Segoe UI",system-ui,sans-serif;white-space:nowrap;text-decoration:none;text-underline-offset:.2em}
+.project-header .project-source:hover,.project-header .project-source:focus-visible{text-decoration:underline}
+.project-header .project-source:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+</style></head><body><header class="review project-header"><div class="project-identity"><span class="project-monogram" aria-hidden="true">T</span><span class="project-name">UART Transmitter and Receiver (8N1)</span></div><a class="project-source" href="https://github.com/Thinh-2149/uart-8n1-transceiver">Source <span aria-hidden="true">↗</span></a></header>
 <main id="app"><section class="screen uart"><h1>UART Transmitter and Receiver (8N1)</h1><p>Loading circuit data…</p></section></main>
 <script>
 'use strict';
