@@ -73,6 +73,21 @@
 .lab-directory a[aria-current="page"] { font-weight: 700; }
 .lab-series :focus-visible, .lab-directory :focus-visible { outline: 3px solid #167957; outline-offset: 2px; }
 </style>
+<style>
+.companion-demo {
+  box-sizing: border-box;
+  width: min(100%, 76rem);
+  margin: 0 auto;
+  padding: .3rem clamp(.75rem, 3vw, 2.5rem) .7rem;
+  color: inherit;
+  font: 400 .875rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.companion-demo a { color: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: .16em; }
+.companion-demo a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.companion-demo p { display: inline; margin: 0; padding: 0; font: inherit; color: inherit; }
+@media (max-width: 48rem) { .companion-demo p { display: block; margin-top: .15rem; } }
+</style>
 </head><body><header class="review project-header"><div class="project-identity"><span class="project-monogram" aria-hidden="true">T</span><span class="project-name">UART Transmitter and Receiver (8N1)</span></div><a class="project-source" href="https://github.com/Thinh-2149/uart-8n1-transceiver">Source <span aria-hidden="true">↗</span></a></header>
 <nav class="lab-series" aria-label="Project navigation">
   <button type="button" aria-haspopup="dialog" aria-controls="lab-directory" data-open-directory><span aria-hidden="true">▦&nbsp;</span> All 10 demos</button>
@@ -80,6 +95,10 @@
   <output aria-label="Position in this group">8 / 10</output>
   <a href="https://thinh-2149.github.io/spi-mode-0-master/" aria-label="Next demo: SPI Mode 0 Master">→</a>
 </nav>
+<aside class="companion-demo" aria-label="Related demo">
+  <a href="https://thinh-2149.github.io/spi-mode-0-master/">Related demo · SPI Mode 0 Master</a>
+  <p>Compare how UART and SPI identify the sampling instant for each serial bit.</p>
+</aside>
 <main id="app"><section class="screen uart"><h1>UART Transmitter and Receiver (8N1)</h1><p>Loading circuit data…</p></section></main>
 <script>
 'use strict';
